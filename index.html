@@ -4,8 +4,8 @@
 <title>Daily Lingua</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Outfit:wght@500;600&family=Noto+Sans+TC&family=Noto+Sans+JP&family=Noto+Sans+KR&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f3ee;--card:#e8e4dd;--tx:#4a4a4a;--ink:#1f1f1f;--line:#cfc9bd;--surf:#faf8f4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222120;--card:#2e2c2a;--tx:#c9c5bd;--ink:#f1eee8;--line:#4a4743;--surf:#292826}}
+:root{--bg:#f5f3ee;--card:#e8e4dd;--tx:#4a4a4a;--ink:#1f1f1f;--line:#cfc9bd;--surf:#faf8f4;--green:#2f5240;--green-tx:#f5f3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222120;--card:#2e2c2a;--tx:#c9c5bd;--ink:#f1eee8;--line:#4a4743;--surf:#292826;--green:#6fa385;--green-tx:#16201a}}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--tx);font:16px/1.6 Figtree,"Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;
 background-image:repeating-linear-gradient(transparent 0 31px,color-mix(in srgb,var(--line) 35%,transparent) 31px 32px);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -28,6 +28,9 @@ nav button{flex:1;border:0;background:none;border-radius:0;min-height:56px;font-
 .sheet{position:fixed;inset:0;background:#0006;z-index:9;display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:var(--bg);width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .kind-g{border-left:5px solid var(--ink)}.kind-s{border-left:5px dotted var(--tx);background:var(--surf)}.tag.g{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fc{min-height:240px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;touch-action:pan-y;user-select:none;cursor:grab;overflow-wrap:anywhere}.fc .big{font-size:30px;color:var(--ink);line-height:1.3}
+.pri.g{background:var(--green);border-color:var(--green);color:var(--green-tx)}
+@keyframes fcin{from{opacity:0;transform:scale(.95)}to{opacity:1}}.fc.in{animation:fcin .2s ease}
 .toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;z-index:20;max-width:90%}
 @media(min-width:768px){body{padding-left:180px;padding-bottom:0}
 nav{top:0;right:auto;width:180px;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding-top:24px}
@@ -43,7 +46,7 @@ const {useState,useEffect,useMemo}=React;
 const css2obj=s=>{const o={};s.split(';').forEach(x=>{const i=x.indexOf(':');if(i>0)o[x.slice(0,i).trim().replace(/-([a-z])/g,(m,c)=>c.toUpperCase())]=x.slice(i+1).trim()});return o};
 const html=htm.bind((tp,p,...c)=>React.createElement(tp,p&&typeof p.style==='string'?{...p,style:css2obj(p.style)}:p,...c));
 /* ===== 介面文字（集中管理，日後可加英文）===== */
-const T={home:'首頁',today:'今日',diary:'日記',grammar:'文法庫',add:'＋',noData:'目前沒有資料'};
+const T={home:'首頁',today:'今日',diary:'日記',grammar:'文法庫',words:'單字卡',add:'＋',noData:'目前沒有資料'};
 /* ===== 日期工具：只用年月日數字，避免 UTC 偏移 ===== */
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -59,7 +62,7 @@ set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memOnly=true;mem[k]=v}}};
 const store={load(){const s=raw.get(KD);return s?JSON.parse(s):null},save(d){raw.set(KD,JSON.stringify(d))},
 init(){const s=raw.get(KI);return s?JSON.parse(s):null},markInit(o){raw.set(KI,JSON.stringify(o))}};
 const defaultNF=()=>[{id:'f_tone',label:'語氣屬性'},{id:'f_usage',label:'使用限制'},{id:'f_register',label:'語體／正式程度'},{id:'f_connection',label:'接續方式'}];
-const migrate=d=>({schemaVersion:1,settings:{currentSpaceId:null},...d,tombs:d.tombs||{},spaces:(d.spaces||[]).map(x=>({...x,noteFields:x.noteFields||defaultNF()})),grammar:(d.grammar||[]).map(({isMain,tone,usageRestrictions,register,connection,...g})=>{const fl={};[['f_tone',tone],['f_usage',usageRestrictions],['f_register',register],['f_connection',connection]].forEach(([k,v])=>{if(v)fl[k]=v});return {isFav:false,...g,fields:{...fl,...(g.fields||{})}}}),sentences:(d.sentences||[]).map(({correctionNote,...x})=>({difficulties:[],grammarIds:[],...x,corrections:{pinyin:'',fix:'',other:correctionNote||'',...(x.corrections||{})}})),items:d.items||[]});
+const migrate=d=>({schemaVersion:1,settings:{currentSpaceId:null},...d,tombs:d.tombs||{},spaces:(d.spaces||[]).map(x=>({...x,noteFields:x.noteFields||defaultNF()})),grammar:(d.grammar||[]).map(({isMain,tone,usageRestrictions,register,connection,...g})=>{const fl={};[['f_tone',tone],['f_usage',usageRestrictions],['f_register',register],['f_connection',connection]].forEach(([k,v])=>{if(v)fl[k]=v});return {isFav:false,...g,fields:{...fl,...(g.fields||{})}}}),sentences:(d.sentences||[]).map(({correctionNote,...x})=>({difficulties:[],grammarIds:[],...x,corrections:{pinyin:'',fix:'',other:correctionNote||'',...(x.corrections||{})}})),items:d.items||[],words:d.words||[]});
 /* ===== 示範資料 ===== */
 function seedDemo(first){
 const d=n=>addDays(first,-n),D=o=>base({isDemo:true,...o});
@@ -89,7 +92,11 @@ S(en,4,'我打算週末休息。','I will rest weekend','I am going to rest this
 S(en,2,'你介意我坐這裡嗎？','Do you mind I sit here?','Would you mind if I sat here?',[G[7].id])];
 const it=(sp,kind,topic,due,gid)=>D({spaceId:sp.id,kind,topic,grammarId:gid||null,grammarNameSnapshot:'',status:'pending',dueDate:due,completedAt:null,sourceSentenceId:null,sourceDifficultyId:null});
 const I=[it(jp,'review','〜たら',d(1),G[2].id),it(jp,'learn','〜ばいい',addDays(first,1)),it(jp,'learn','受身形',addDays(first,2)),it(en,'learn','conditionals',d(1))];
-return {schemaVersion:1,settings:{currentSpaceId:jp.id},spaces:[jp,en],grammar:G,sentences:L,items:I};}
+const wd=(sp,n,term,reading,meaning,category,example)=>D({spaceId:sp.id,term,reading,meaning,category,example:example||'',note:''});
+const W=[wd(jp,9,'食べる','たべる','吃','動詞','朝ごはんを食べる。'),wd(jp,9,'飲む','のむ','喝','動詞',''),wd(jp,8,'水','みず','水','食物與飲料',''),wd(jp,8,'美味しい','おいしい','好吃的','形容詞','このラーメンは美味しい。'),
+wd(jp,6,'駅','えき','車站','場所',''),wd(jp,5,'友達','ともだち','朋友','人物',''),wd(jp,3,'勉強する','べんきょうする','讀書、學習','動詞','毎日日本語を勉強する。'),wd(jp,1,'忙しい','いそがしい','忙碌的','形容詞',''),
+wd(en,7,'schedule','','行程、時程','工作','Let me check my schedule.'),wd(en,5,'deadline','','截止日期','工作','The deadline is Friday.'),wd(en,4,'reliable','','可靠的','形容詞',''),wd(en,2,'appreciate','','感激、欣賞','動詞','I really appreciate your help.')];
+return {schemaVersion:1,settings:{currentSpaceId:jp.id},spaces:[jp,en],grammar:G,sentences:L,items:I,words:W};}
 /* ===== 規則（純函式，全部集中在這裡）===== */
 const R={
 saveGrammar(data,note){return {data:{...data,grammar:[...data.grammar.filter(x=>x.id!==note.id),note]},msg:''}},
@@ -121,12 +128,12 @@ deleteSentence:(data,id)=>({...data,sentences:data.sentences.filter(s=>s.id!==id
 // 移除示範：保留使用者內容；含使用者資料的示範空間轉為一般空間
 removeDemo(data){const gone=new Set(data.grammar.filter(g=>g.isDemo).map(g=>g.id));const name={};data.grammar.forEach(g=>name[g.id]=g.name);
 const fix=x=>gone.has(x.grammarId)?{...x,grammarId:null,grammarNameSnapshot:name[x.grammarId]}:x;
-const grammar=data.grammar.filter(g=>!g.isDemo),sentences=data.sentences.filter(s=>!s.isDemo).map(s=>({...s,grammarIds:s.grammarIds.filter(i=>!gone.has(i)),difficulties:s.difficulties.map(fix)})),items=data.items.filter(i=>!i.isDemo).map(fix);
-const used=sp=>grammar.some(g=>g.spaceId===sp)||sentences.some(s=>s.spaceId===sp)||items.some(i=>i.spaceId===sp);
+const grammar=data.grammar.filter(g=>!g.isDemo),sentences=data.sentences.filter(s=>!s.isDemo).map(s=>({...s,grammarIds:s.grammarIds.filter(i=>!gone.has(i)),difficulties:s.difficulties.map(fix)})),items=data.items.filter(i=>!i.isDemo).map(fix),words=(data.words||[]).filter(w=>!w.isDemo);
+const used=sp=>grammar.some(g=>g.spaceId===sp)||sentences.some(s=>s.spaceId===sp)||items.some(i=>i.spaceId===sp)||words.some(w=>w.spaceId===sp);
 const spaces=data.spaces.filter(s=>!s.isDemo||used(s.id)).map(s=>s.isDemo?{...s,isDemo:false}:s);
 const cur=spaces.find(s=>s.id===data.settings.currentSpaceId)?.id||spaces[0]?.id||null;
-return {...data,spaces,grammar,sentences,items,settings:{...data.settings,currentSpaceId:cur}}},
-deleteSpace:(data,id)=>({...data,spaces:data.spaces.filter(s=>s.id!==id),grammar:data.grammar.filter(g=>g.spaceId!==id),sentences:data.sentences.filter(s=>s.spaceId!==id),items:data.items.filter(i=>i.spaceId!==id)})};
+return {...data,spaces,grammar,sentences,items,words,settings:{...data.settings,currentSpaceId:cur}}},
+deleteSpace:(data,id)=>({...data,spaces:data.spaces.filter(s=>s.id!==id),grammar:data.grammar.filter(g=>g.spaceId!==id),sentences:data.sentences.filter(s=>s.spaceId!==id),items:data.items.filter(i=>i.spaceId!==id),words:(data.words||[]).filter(w=>w.spaceId!==id)})};
 let askImpl=null;
 const ask=(m,o={})=>new Promise(res=>{if(askImpl)askImpl({m,o,res});else res(o.input!==undefined?null:false)});
 function DlgHost(){const [d,setD]=useState(null);const [v,setV]=useState('');
@@ -140,9 +147,9 @@ ${!o.choices&&html`<button class="pri" onClick=${()=>done(inp?v:true)}>${o.yes||
 const parseBackup=txt=>{let o;try{o=JSON.parse(txt)}catch(e){return {err:'無法讀取，這不是有效的備份內容'}}
 const d=o&&o.app==='daily-lingua'?o.data:null;if(!d||!['spaces','grammar','sentences','items'].every(k=>Array.isArray(d[k])))return {err:'這不是 Daily Lingua 的備份'};
 if(typeof d.schemaVersion==='number'&&d.schemaVersion>1)return {err:'備份來自較新的版本，目前無法還原'};
-if(![d.spaces,d.grammar,d.sentences,d.items].every(a=>a.every(x=>x&&typeof x.id==='string')))return {err:'備份內容格式不正確'};
+if(![d.spaces,d.grammar,d.sentences,d.items,d.words||[]].every(a=>a.every(x=>x&&typeof x.id==='string')))return {err:'備份內容格式不正確'};
 const ids=new Set(d.spaces.map(x=>x.id)),c=a=>a.filter(x=>ids.has(x.spaceId));
-const m=migrate({...d,grammar:c(d.grammar),sentences:c(d.sentences),items:c(d.items)});
+const m=migrate({...d,grammar:c(d.grammar),sentences:c(d.sentences),items:c(d.items),words:c(d.words||[])});
 if(!ids.has(m.settings.currentSpaceId))m.settings={...m.settings,currentSpaceId:m.spaces[0]?m.spaces[0].id:null};
 return {data:m,init:o.init||null}};
 const makeBackup=data=>JSON.stringify({app:'daily-lingua',version:1,exportedAt:now(),init:store.init(),data},null,1);
@@ -162,7 +169,7 @@ ${show&&html`<div><p class="muted">備份：按「產生備份文字」後全選
 <div class="row"><button onClick=${()=>setTxt(makeBackup(data))}>產生備份文字</button><button class="pri" onClick=${()=>restore(txt)}>還原這段文字</button></div></div>`}</div>`}
 /* ===== 雲端同步：純規則（可單獨測試）===== */
 const GOOGLE_CLIENT_ID='538113407928-2nr3p8k3dcn2v9sjqogm052lo980nblu.apps.googleusercontent.com';/* 若要讓所有使用者免輸入，可在這裡填入你的用戶端 ID */
-const COLS=['spaces','grammar','sentences','items'];
+const COLS=['spaces','grammar','sentences','items','words'];
 const byId=(a,b)=>a.id<b.id?-1:1;
 const hasRecords=d=>COLS.some(c=>(d[c]||[]).length>0);
 const canon=d=>JSON.stringify([COLS.map(c=>[...(d[c]||[])].sort(byId)),Object.keys(d.tombs||{}).sort().map(k=>[k,d.tombs[k]])]);
@@ -291,6 +298,11 @@ ${cands.length>0&&html`<div><div class="muted">名稱相近，可能是這些：
 <div class="muted" style="margin-top:8px">或從標籤找：</div><${TagSelect} grammars=${grammars} tag=${tag} setTag=${setTag}/>
 <select disabled=${!tag} value="" onChange=${e=>{const g=grammars.find(x=>x.id===e.target.value);if(g)link(g)}} style="margin-top:6px"><option value="">${tag?'— 選擇文法（'+opts.length+'）—':'— 請先選標籤 —'}</option>${opts.map(g=>html`<option value=${g.id} key=${g.id}>${g.name}</option>`)}</select>
 <div class="row" style="margin-top:12px"><button onClick=${()=>setLinkId(null)}>取消</button><button onClick=${()=>{setLinkId(null);setEdit(null);setPrefill({name:it.topic,itemId:it.id});go('gform')}}>記成新的文法筆記</button></div></div></div>`}
+const shuffle=(a,rnd=Math.random)=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+// 滑卡：記得了 → 這張移出本輪；再看看 → 放回牌堆後面的隨機位置（至少隔兩張）
+const deckAfter=(deck,a,rnd=Math.random)=>{const cur=deck[0],rest=deck.slice(1);if(a==='known')return rest;const lo=Math.min(2,rest.length),pos=lo+Math.floor(rnd()*(rest.length-lo+1));return [...rest.slice(0,pos),cur,...rest.slice(pos)]};
+const wcats=ws=>{const m=new Map();ws.forEach(w=>m.set(w.category||'',(m.get(w.category||'')||0)+1));return [...m.entries()].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh'))};
+let lastWordCat='';
 const Ctx=React.createContext();
 function AddItem(){const {data,up,say,go,sid,sp,t,setEdit,edit,setData,gcard,grammars}=React.useContext(Ctx);const[tp,setTp]=useState(''),[k,setK]=useState('learn'),[dd,setDd]=useState(addDays(t,1));
 return html`<h2>手動新增待學項目</h2><div class="card"><label>主題</label><input type="text" value=${tp} onInput=${e=>setTp(e.target.value)}/>
@@ -304,7 +316,7 @@ const list=grammars.filter(g=>(tab==='all'||g.isFav)&&(!tg||g.tags.includes(tg))
 return html`<h2>文法庫</h2><div class="row" style="margin-bottom:8px"><button class="sm" style=${tab==='all'?'background:var(--ink);color:var(--bg)':''} onClick=${()=>setTab('all')}>全部文法 (${grammars.length})</button><button class="sm" style=${tab==='fav'?'background:var(--ink);color:var(--bg)':''} onClick=${()=>setTab('fav')}>★ 已收藏 (${favN})</button></div><input type="text" placeholder="搜尋名稱、分類、關鍵字" value=${q} onInput=${e=>setQ(e.target.value)}/>
 <div class="row" style="margin:8px 0">${['',...tags].map(x=>html`<button class="sm" key=${x} style=${tg===x?'background:var(--ink);color:var(--bg)':''} onClick=${()=>setTg(x)}>${x||'全部'}</button>`)}</div>
 ${list.map(g=>html`<div key=${g.id}>${gcard(g)}</div>`)}${!list.length&&html`<div class="empty">${tab==='fav'&&!favN?'還沒有收藏的文法，點文法旁邊的 ☆ 就能收藏':T.noData}</div>`}
-<p><button class="pri" onClick=${()=>{setEdit(null);go('gform')}}>＋ 新增文法</button></p>`}
+<p><button class="pri g" onClick=${()=>{setEdit(null);go('gform')}}>＋ 新增文法</button></p>`}
 function GForm(){const {prefill,setPrefill,data,up,say,go,sid,sp,t,setEdit,edit,setData,gcard,grammars}=React.useContext(Ctx);const old=data.grammar.find(g=>g.id===edit);
 const [f,setF]=useState(old?{...old,tags:old.tags.join(','),ex:old.examples[0]?.text||'',tr:old.examples[0]?.translation||''}:{studyDate:t,name:prefill?prefill.name:'',coreFunction:'',ex:'',tr:'',isFav:false,category:'',fields:{},tags:''});
 const [more,setMore]=useState(false);const s=k=>e=>setF({...f,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value});
@@ -331,6 +343,76 @@ ${((sp&&sp.noteFields)||[]).filter(x=>!x.hidden).map(x=>html`<div key=${x.id}><l
 <label>標籤（用逗號分隔）</label><input type="text" value=${f.tags} onInput=${s('tags')}/></div>`}
 ${old&&html`<h2>連結到此文法的生活句子</h2>${linked.map(x=>html`<div class="card" key=${x.id}>${x.originalSentence}</div>`)}${!linked.length&&html`<div class="muted">尚無</div>`}`}
 <div style="height:70px"></div><div class="bar"><button onClick=${()=>{setPrefill(null);go('grammar')}}>取消</button><button class="pri" onClick=${save}>儲存</button></div>`}
+/* ===== 單字卡 ===== */
+function Words(){const {data,up,go,sid,setWedit}=React.useContext(Ctx);
+const [tab,setTab]=useState('list'),[q,setQ]=useState(''),[cat,setCat]=useState('__all'),[mng,setMng]=useState(false);
+const ws=data.words.filter(w=>w.spaceId===sid).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)),cats=wcats(ws);
+const list=ws.filter(w=>(cat==='__all'||(w.category||'')===cat)&&(!q.trim()||[w.term,w.reading,w.meaning,w.category,w.example,w.note].join(' ').toLowerCase().includes(q.trim().toLowerCase())));
+const rename=async old=>{const v=await ask('把分類「'+(old||'未分類')+'」改名為：\n（留空＝未分類；改成已有的名稱會合併）',{input:old,yes:'儲存'});if(v===null)return;const nv=v.trim();
+up(d=>({...d,words:d.words.map(w=>w.spaceId===sid&&(w.category||'')===old?{...w,category:nv}:w)}));if(cat===old)setCat(nv)};
+const on=x=>x?'background:var(--ink);color:var(--bg)':'';
+return html`<h2>單字卡</h2><div class="row" style="margin-bottom:8px"><button class="sm" style=${on(tab==='list')} onClick=${()=>setTab('list')}>單字列表 (${ws.length})</button><button class="sm" style=${on(tab==='cards')} onClick=${()=>setTab('cards')}>滑卡練習</button></div>
+${tab==='cards'?html`<${Flash} ws=${ws}/>`:html`<div>
+<div class="row"><button class="pri g" onClick=${()=>{setWedit(null);go('wform')}}>＋ 記單字</button>${cats.length>0&&html`<button onClick=${()=>setMng(true)}>管理分類</button>`}</div>
+<input type="text" style="margin-top:8px" placeholder="搜尋單字、讀音、意思、分類" value=${q} onInput=${e=>setQ(e.target.value)}/>
+<div class="row" style="margin:8px 0"><button class="sm" style=${on(cat==='__all')} onClick=${()=>setCat('__all')}>全部 (${ws.length})</button>${cats.map(([n,c])=>html`<button class="sm" key=${n||'__none'} style=${on(cat===n)} onClick=${()=>setCat(n)}>${n||'未分類'} (${c})</button>`)}</div>
+${list.map(w=>html`<div class="card" key=${w.id}><div class="row sp"><span class="row"><b lang="ja" style="font-size:20px">${w.term}</b><${Spk} text=${w.term}/></span><span class="row">${w.category&&html`<span class="tag">${w.category}</span>`}${w.isDemo&&html`<span class="tag">示範</span>`}</span></div>
+${w.reading&&html`<div class="muted" lang="ja">${w.reading}</div>`}<div>${w.meaning||html`<span class="muted">（尚未填寫意思）</span>`}</div>
+${w.example&&html`<div class="muted" lang="ja">例：${w.example}</div>`}${w.note&&html`<div class="muted">${w.note}</div>`}
+<div class="row"><button class="sm" onClick=${()=>{setWedit(w.id);go('wform')}}>編輯</button><button class="sm danger" onClick=${async()=>{if(await ask('刪除單字「'+w.term+'」？此動作無法復原。'))up(d=>({...d,words:d.words.filter(x=>x.id!==w.id)}))}}>刪除</button></div></div>`)}
+${!list.length&&html`<div class="empty">${ws.length?'沒有符合的單字':'還沒有單字，按「＋ 記單字」開始。'}</div>`}</div>`}
+${mng&&html`<div class="sheet" onClick=${()=>setMng(false)}><div style="max-height:85vh;overflow:auto" onClick=${e=>e.stopPropagation()}><h3>管理分類</h3><p class="muted" style="margin-top:0">分類由你的單字自然形成。改名會套用到該分類的所有單字。</p>
+${cats.map(([n,c])=>html`<div class="row sp" key=${n||'__none'} style="margin:4px 0"><span>${n||'未分類'} <span class="muted">(${c})</span></span><button class="sm" onClick=${()=>rename(n)}>改名</button></div>`)}
+<div class="row" style="margin-top:12px"><button class="pri" onClick=${()=>setMng(false)}>完成</button></div></div></div>`}`}
+function WForm(){const {data,up,say,go,sid,wedit}=React.useContext(Ctx);const old=data.words.find(w=>w.id===wedit);
+const blank=()=>({term:'',reading:'',meaning:'',category:lastWordCat,example:'',note:''});
+const [f,setF]=useState(old?{...old}:blank()),[more,setMore]=useState(!!(old&&(old.example||old.note)));
+const ws=data.words.filter(w=>w.spaceId===sid),cats=wcats(ws).filter(([n])=>n);const s=k=>e=>setF({...f,[k]:e.target.value});
+const save=async keep=>{const term=f.term.trim();if(!term)return say('請輸入單字');
+const dup=ws.find(w=>(!old||w.id!==old.id)&&w.term.trim().toLowerCase()===term.toLowerCase());
+if(dup&&!await ask('已經有「'+dup.term+'」（'+(dup.meaning||'沒有填意思')+'），仍要儲存嗎？',{yes:'仍要儲存'}))return;
+const rec={...f,term,reading:(f.reading||'').trim(),meaning:(f.meaning||'').trim(),category:(f.category||'').trim(),example:(f.example||'').trim(),note:(f.note||'').trim()};lastWordCat=rec.category;
+if(old)up(d=>({...d,words:d.words.map(w=>w.id===old.id?{...w,...rec,updatedAt:now()}:w)}));else up(d=>({...d,words:[...d.words,base({spaceId:sid,...rec})]}));
+if(keep&&!old){say('已新增「'+term+'」，可以繼續記下一個');setF(blank());window.scrollTo(0,0)}else{say(old?'已儲存':'已新增');go('words')}};
+return html`<h2>${old?'編輯單字':'記單字'}</h2>
+<label>單字或詞組</label><input type="text" lang="ja" value=${f.term} onInput=${s('term')}/>${f.term.trim()&&html`<div style="margin-top:4px"><${Spk} text=${f.term}/></div>`}
+<label>讀音／拼音（選填）</label><input type="text" value=${f.reading} onInput=${s('reading')}/>
+<label>母語意思</label><input type="text" value=${f.meaning} onInput=${s('meaning')}/>
+<label>分類（照你自己的習慣，可以直接輸入新的）</label>
+${cats.length>0&&html`<div class="row" style="margin-bottom:6px">${cats.map(([n])=>html`<button class="sm" key=${n} style=${f.category===n?'background:var(--ink);color:var(--bg)':''} onClick=${()=>setF({...f,category:f.category===n?'':n})}>${n}</button>`)}</div>`}
+<input type="text" placeholder="例如：食物、動詞、旅行" value=${f.category} onInput=${s('category')}/>
+<div style="margin-top:12px"><button onClick=${()=>setMore(!more)}>${more?'收合':'展開'}例句與筆記</button></div>
+${more&&html`<div><label>例句</label><input type="text" lang="ja" value=${f.example} onInput=${s('example')}/><label>筆記</label><textarea value=${f.note} onInput=${s('note')}></textarea></div>`}
+<div style="height:70px"></div><div class="bar"><button onClick=${()=>go('words')}>取消</button>${!old&&html`<button onClick=${()=>save(true)}>儲存並續記</button>`}<button class="pri" onClick=${()=>save(false)}>儲存</button></div>`}
+function Flash({ws}){const [phase,setPhase]=useState('setup'),[cat,setCat]=useState('__all'),[dir,setDir]=useState('fwd'),[deck,setDeck]=useState([]),[flip,setFlip]=useState(false),[st,setSt]=useState({again:0,total:0}),[dx,setDx]=useState(0),[dragging,setDragging]=useState(false),[leave,setLeave]=useState(null),[turn,setTurn]=useState(0);
+const drag=React.useRef(null),cats=wcats(ws),pool=ws.filter(w=>cat==='__all'||(w.category||'')===cat);
+const start=()=>{const ids=shuffle(pool.map(w=>w.id));setDeck(ids);setFlip(false);setSt({again:0,total:ids.length});setDx(0);setPhase('play')};
+const cur=ws.find(w=>w.id===deck[0]);
+const act=a=>{if(!deck.length)return;if(a==='again')setSt(x=>({...x,again:x.again+1}));setDeck(deckAfter(deck,a));setFlip(false);setDx(0);setTurn(x=>x+1)};
+const fire=a=>{if(leave||!deck.length)return;try{if(navigator.vibrate)navigator.vibrate(a==='known'?12:[8,40,8])}catch(_){}
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){act(a);return}setLeave(a);setTimeout(()=>{act(a);setLeave(null)},230)};
+useEffect(()=>{if(phase!=='play')return;const k=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')fire('known');else if(e.key==='ArrowLeft')fire('again');else if(e.key===' '){e.preventDefault();setFlip(f=>!f)}};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)});
+if(phase==='setup')return html`<div class="card"><h3>隨機滑卡</h3><p class="muted" style="margin-top:0">卡片會隨機出現。向右滑或按「記得了」，這張本輪不再出現；向左滑或按「再看看」，稍後會再回來。點一下卡片可以翻面。</p>
+<label>練習哪個分類</label><select value=${cat} onChange=${e=>setCat(e.target.value)}><option value="__all">全部 (${ws.length})</option>${cats.map(([n,c])=>html`<option key=${n||'__none'} value=${n}>${n||'未分類'} (${c})</option>`)}</select>
+<label>卡片正面</label><select value=${dir} onChange=${e=>setDir(e.target.value)}><option value="fwd">外文單字（猜意思）</option><option value="rev">母語意思（猜單字）</option></select>
+<p><button class="pri" disabled=${!pool.length} onClick=${start}>開始（${pool.length} 張）</button></p>${!ws.length&&html`<div class="empty">還沒有單字，先到「單字列表」記幾個吧。</div>`}</div>`;
+if(!deck.length||!cur)return html`<div class="card" style="text-align:center"><h3>這一輪完成了</h3><p>共 ${st.total} 張，其中想再看看 ${st.again} 次。</p><div class="row" style="justify-content:center"><button class="pri" onClick=${start}>再來一輪</button><button onClick=${()=>setPhase('setup')}>回到設定</button></div></div>`;
+const pd=e=>{if(leave)return;drag.current={x:e.clientX,moved:false};setDragging(true);try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}};
+const pm=e=>{if(!drag.current)return;const d=e.clientX-drag.current.x;if(Math.abs(d)>8)drag.current.moved=true;setDx(d)};
+const pu=e=>{if(!drag.current)return;const d=e.clientX-drag.current.x,mv=drag.current.moved;drag.current=null;setDragging(false);if(Math.abs(d)>90)fire(d>0?'known':'again');else{setDx(0);if(!mv)setFlip(f=>!f)}};
+const pc=()=>{drag.current=null;setDragging(false);setDx(0)};
+const sgn=leave?(leave==='known'?1:-1):dx,tint=sgn>=0?'#6aa17f':'#d99a5b',tt=Math.min(1,Math.abs(leave?90:dx)/90);
+const cardStyle=leave?'transform:translateX('+(leave==='known'?420:-420)+'px) rotate('+(leave==='known'?18:-18)+'deg);opacity:0;transition:transform .23s ease-in,opacity .23s ease-in;background:color-mix(in srgb,'+tint+' 55%,var(--card));border-color:'+tint
+:'transform:translateX('+dx+'px) rotate('+(dx/25)+'deg);opacity:'+(1-0.3*tt)+';transition:'+(dragging?'none':'transform .2s,opacity .2s,background .2s')+';background:color-mix(in srgb,'+tint+' '+Math.round(tt*45)+'%,var(--card));border-color:'+(tt>0.3?tint:'var(--line)');
+const hint=dx>30?'記得了 ✓':dx<-30?'再看看 ↺':'← 再看看　　記得了 →';
+const none=html`<span class="muted">（尚未填寫意思）</span>`;
+const face=!flip?(dir==='fwd'?html`<div class="big" lang="ja">${cur.term}</div>${cur.reading&&html`<div class="muted" lang="ja">${cur.reading}</div>`}`:html`<div class="big">${cur.meaning||none}</div>`)
+:html`<div class="big" lang="ja">${cur.term}</div>${cur.reading&&html`<div class="muted" lang="ja">${cur.reading}</div>`}<div style="margin-top:10px;font-size:20px">${cur.meaning||none}</div>${cur.example&&html`<div class="muted" lang="ja" style="margin-top:8px">例：${cur.example}</div>`}${cur.note&&html`<div class="muted">${cur.note}</div>`}${cur.category&&html`<div style="margin-top:8px"><span class="tag">${cur.category}</span></div>`}`;
+return html`<div><div class="muted" style="text-align:center;margin:4px 0">${hint}</div>
+<div class="fc in" key=${'c'+turn} role="button" aria-label="單字卡，點一下翻面" style=${cardStyle} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pc}>${face}<div class="muted" style="margin-top:12px;font-size:13px">${flip?'點一下翻回正面':'點一下翻面'}</div></div>
+<div class="row" style="justify-content:center;margin-top:12px"><button onClick=${()=>fire('again')}>再看看</button><button onClick=${()=>setFlip(!flip)}>翻面</button><button class="pri" onClick=${()=>fire('known')}>記得了</button></div>
+<div class="row" style="justify-content:center;margin-top:8px"><${Spk} text=${cur.term}/><span class="muted">剩下 ${deck.length} 張・想再看看 ${st.again} 次</span></div>
+<div class="row" style="justify-content:center;margin-top:8px"><button class="sm" onClick=${()=>setPhase('setup')}>結束練習</button></div></div>`}
 function NoteFieldsEditor({value,onChange}){const vis=value.filter(f=>!f.hidden),hid=value.filter(f=>f.hidden);
 const upd=(id,p)=>onChange(value.map(f=>f.id===id?{...f,...p}:f));
 const move=(id,dir)=>{const i=vis.findIndex(f=>f.id===id),j=i+dir;if(j<0||j>=vis.length)return;const ia=value.indexOf(vis[i]),ib=value.indexOf(vis[j]),n=[...value];n[ia]=vis[j];n[ib]=vis[i];onChange(n)};
@@ -346,7 +428,7 @@ up(d=>d.spaces.some(x=>x.id===sv.id)?{...d,spaces:d.spaces.map(x=>x.id===sv.id?s
 return html`<h2>語言空間</h2>${data.spaces.map(s=>html`<div class="card" key=${s.id}><b>${s.targetLanguage}</b> ${s.isDemo&&html`<span class="tag">示範</span>`}
 <div class="muted">母語：${s.nativeLanguage}・程度：${s.level}・目標：${s.goal}</div><div class="row">
 <button class="sm" onClick=${()=>setEd({...s,categoryOptions:s.categoryOptions.join(','),tagOptions:s.tagOptions.join(',')})}>編輯</button>
-<button class="sm danger" onClick=${async()=>{const c=k=>data[k].filter(x=>x.spaceId===s.id).length;if(await ask('刪除「'+s.targetLanguage+'」？\n將一併刪除 '+c('grammar')+' 筆文法、'+c('sentences')+' 句生活句子、'+c('items')+' 筆待學項目，無法復原。')){up(d=>R.deleteSpace(d,s.id))}}}>刪除</button></div></div>`)}
+<button class="sm danger" onClick=${async()=>{const c=k=>data[k].filter(x=>x.spaceId===s.id).length;if(await ask('刪除「'+s.targetLanguage+'」？\n將一併刪除 '+c('grammar')+' 筆文法、'+c('sentences')+' 句生活句子、'+c('items')+' 筆待學項目、'+c('words')+' 個單字，無法復原。')){up(d=>R.deleteSpace(d,s.id))}}}>刪除</button></div></div>`)}
 <button class="pri" onClick=${()=>setEd(base({targetLanguage:'',nativeLanguage:'中文',level:'',goal:'',categoryOptions:'',tagOptions:'',noteFields:defaultNF()}))}>＋ 新增語言空間</button>
 ${ed&&html`<div class="sheet"><div style="max-height:90vh;overflow:auto">${F('targetLanguage','學習語言')}${F('nativeLanguage','母語')}${F('level','目前程度')}${F('goal','學習目標')}<label>朗讀語言（用來播放發音）</label><select value=${ed.voiceLang||''} onChange=${e=>setEd({...ed,voiceLang:e.target.value})}><option value="">自動判斷（${detectLang(ed.targetLanguage)||'無法判斷'}）</option>${LANGS.map(([n,c])=>html`<option value=${c}>${n}（${c}）</option>`)}</select>${F('categoryOptions','自訂文法分類（逗號分隔）')}${F('tagOptions','自訂標籤（逗號分隔）')}<${NoteFieldsEditor} value=${ed.noteFields||defaultNF()} onChange=${v=>setEd({...ed,noteFields:v})}/>
 <div class="row" style="margin-top:12px"><button onClick=${()=>setEd(null)}>取消</button><button class="pri" onClick=${ok}>儲存</button></div></div></div>`}
@@ -410,7 +492,7 @@ return html`<h2>已完成 (${L.length})</h2><button onClick=${()=>setOpen(!open)
 /* ===== App ===== */
 function App(){
 const [data,_setData]=useState(()=>{let d=store.load();if(!d){let i=store.init();const first=i?.firstOpenDate||today();if(!i)store.markInit({firstOpenDate:first,at:now()});d=i?{schemaVersion:1,settings:{currentSpaceId:null},spaces:[],grammar:[],sentences:[],items:[]}:seedDemo(first);store.save(d)}return migrate(d)});
-const [linkId,setLinkId]=useState(null),[prefill,setPrefill]=useState(null),[page,setPage]=useState('home'),[edit,setEdit]=useState(null),[sedit,setSedit]=useState(null),[newSp,setNewSp]=useState(0),[menu,setMenu]=useState(false),[toast,setToast]=useState('');
+const [wedit,setWedit]=useState(null),[linkId,setLinkId]=useState(null),[prefill,setPrefill]=useState(null),[page,setPage]=useState('home'),[edit,setEdit]=useState(null),[sedit,setSedit]=useState(null),[newSp,setNewSp]=useState(0),[menu,setMenu]=useState(false),[toast,setToast]=useState('');
 const setData=React.useCallback(f=>_setData(prev=>{const nx=typeof f==='function'?f(prev):f;return stamp(prev,nx)}),[]);
 useEffect(()=>{store.save(data)},[data]);
 useEffect(()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}},[]);
@@ -419,10 +501,10 @@ const sync=useSync(data,setData,say);
 const sp=data.spaces.find(s=>s.id===data.settings.currentSpaceId)||data.spaces[0];
 const t=today(),sid=sp?.id;
 const up=f=>setData(d=>f(d));
-const go=p=>{setPage(p);setMenu(false);try{history.replaceState(null,'','#'+p.replace('gform','grammar'))}catch(e){}window.scrollTo(0,0)};
+const go=p=>{setPage(p);setMenu(false);try{history.replaceState(null,'','#'+p.replace('gform','grammar').replace('wform','words'))}catch(e){}window.scrollTo(0,0)};
 const setSpace=id=>up(d=>({...d,settings:{...d.settings,currentSpaceId:id}}));
-const nav=['home','today','+','diary','grammar'];
-const isForm=page==='gform'||page==='sform';
+const nav=['home','today','+','diary','grammar','words'];
+const isForm=page==='gform'||page==='sform'||page==='wform';
 const grammars=useMemo(()=>data.grammar.filter(g=>g.spaceId===sid),[data,sid]);
 const gname=id=>data.grammar.find(g=>g.id===id)?.name;
 const itemRow=i=>html`<div class="card" key=${i.id}><div class="row sp"><b>${i.topic||i.grammarNameSnapshot}</b><span class="row">
@@ -455,7 +537,7 @@ const todayS=data.sentences.filter(s=>s.spaceId===sid&&s.studyDate===t);
 let body;
 if(page==='home')body=html`${header}
 <div class="card"><h3>今日狀態</h3><div>今天已記錄文法：${todayG.length} 句</div><div>今天已記錄生活句子：${todayS.length} 句</div></div>
-<div class="row"><button class="pri" onClick=${()=>{setSedit(null);go('sform')}}>記一句話</button><button class="pri" onClick=${()=>{setEdit(null);go('gform')}}>記文法</button></div>
+<div class="row"><button class="pri" onClick=${()=>{setSedit(null);go('sform')}}>記一句話</button><button class="pri g" onClick=${()=>{setEdit(null);go('gform')}}>記文法</button><button class="pri g" onClick=${()=>{setWedit(null);go('wform')}}>記單字</button></div>
 <div class="two"><div><h2>今天要學</h2>${R.dueToday(data.items,sid,t).map(itemRow)}${!R.dueToday(data.items,sid,t).length&&html`<div class="empty">今天沒有待辦，輕鬆一下 ☕</div>`}</div>
 <div><h2>明天預定</h2>${R.tomorrow(data.items,sid,t).map(itemRow)}${!R.tomorrow(data.items,sid,t).length&&html`<div class="empty">明天還沒有安排</div>`}</div></div>
 <${AddItem}/><${Done}/>`;
@@ -466,16 +548,18 @@ else if(page==='diary')body=html`${header}<${Diary}/>`;
 else if(page==='grammar')body=html`${header}<${Lib}/>`;
 else if(page==='gform')body=html`<${GForm} key=${edit||'new'}/>`;
 else if(page==='sform')body=html`<${SForm} key=${sedit||'new'}/>`;
+else if(page==='words')body=html`${header}<${Words}/>`;
+else if(page==='wform')body=html`<${WForm} key=${wedit||'new'}/>`;
 else body=html`${header}<${Spaces}/>`;
 
 
 
 
-return html`<${Ctx.Provider} value=${{data,up,say,go,sid,sp,t,setEdit,edit,sedit,setSedit,setData,gcard,grammars,scard,itemRow,sync,newSp,clearNewSp:()=>setNewSp(0),linkId,setLinkId,prefill,setPrefill}}><main>${body}</main>
-${isForm?null:html`<nav>${nav.map(p=>p==='+'?html`<button key=${p} onClick=${()=>setMenu(true)}>＋ 新增</button>`:html`<button key=${p} class=${page===p?'on':''} onClick=${()=>go(p)}>${T[p]}</button>`)}
+return html`<${Ctx.Provider} value=${{data,up,say,go,sid,sp,t,setEdit,edit,sedit,setSedit,setData,gcard,grammars,scard,itemRow,sync,newSp,clearNewSp:()=>setNewSp(0),linkId,setLinkId,prefill,setPrefill,wedit,setWedit}}><main>${body}</main>
+${isForm?null:html`<nav>${nav.map(p=>p==='+'?html`<button key=${p} aria-label="新增" title="新增" style="font-size:26px;line-height:1" onClick=${()=>setMenu(true)}>＋</button>`:html`<button key=${p} class=${page===p?'on':''} onClick=${()=>go(p)}>${T[p]}</button>`)}
 <button class=${page==='spaces'?'on':''} onClick=${()=>go('spaces')} style="display:${window.innerWidth>=768?'block':'none'}">語言空間</button></nav>`}
 ${menu&&html`<div class="sheet" onClick=${()=>setMenu(false)}><div><h3>想記什麼？</h3><div class="row"><button class="pri" onClick=${()=>{setSedit(null);go('sform')}}>記一句話</button>
-<button class="pri" onClick=${()=>{setEdit(null);go('gform')}}>記文法</button></div></div></div>`}
+<button class="pri g" onClick=${()=>{setEdit(null);go('gform')}}>記文法</button><button class="pri g" onClick=${()=>{setWedit(null);go('wform')}}>記單字</button></div></div></div>`}
 ${page!=='spaces'&&!isForm&&html`<main style="padding-top:0"><button onClick=${()=>go('spaces')}>語言空間與資料管理</button></main>`}
 <${LinkSheet}/>${toast&&html`<div class="toast">${toast}</div>`}<//>`}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${React.Fragment}><${App}/><${DlgHost}/><//>`);
