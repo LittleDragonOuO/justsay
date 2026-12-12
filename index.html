@@ -303,6 +303,26 @@ const shuffle=(a,rnd=Math.random)=>{const r=[...a];for(let i=r.length-1;i>0;i--)
 const deckAfter=(deck,a,rnd=Math.random)=>{const cur=deck[0],rest=deck.slice(1);if(a==='known')return rest;const lo=Math.min(2,rest.length),pos=lo+Math.floor(rnd()*(rest.length-lo+1));return [...rest.slice(0,pos),cur,...rest.slice(pos)]};
 const wcats=ws=>{const m=new Map();ws.forEach(w=>m.set(w.category||'',(m.get(w.category||'')||0)+1));return [...m.entries()].sort((a,b)=>a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0],'zh'))};
 let lastWordCat='';
+/* ===== 每日複習：每天固定抽一則已記錄的文法 ===== */
+const hash32=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const dayNum=d=>{const[y,m,x]=d.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,x)/86400000)};
+// 每個「週期」把所有文法洗牌一次，每天依序取一則：同一天結果固定、同一週期內不重複，全部輪過一輪才會重來
+const dailyPick=(gs,spaceId,date)=>{const ids=gs.map(g=>g.id).sort(),N=ids.length;if(!N)return null;if(N===1)return ids[0];const day=dayNum(date);if(N===2)return ids[((day%2)+2)%2];
+const cycle=Math.floor(day/N),pos=day-cycle*N,perm=shuffle(ids,mulberry(hash32(spaceId+':'+cycle)));
+const last=shuffle(ids,mulberry(hash32(spaceId+':'+(cycle-1))))[N-1];if(perm[0]===last)[perm[0],perm[1]]=[perm[1],perm[0]];return perm[pos]};
+function DailyReview(){const {grammars,sid,t,up,go,setEdit}=React.useContext(Ctx);const [,setTick]=useState(0);
+const rd=()=>{try{return JSON.parse(raw.get('daily-lingua:daily')||'{}')}catch(e){return {}}};
+const lk=rd()[sid],id=lk&&lk.date===t&&grammars.some(x=>x.id===lk.id)?lk.id:dailyPick(grammars,sid,t),g=grammars.find(x=>x.id===id);
+useEffect(()=>{if(!g)return;const m=rd();if(!m[sid]||m[sid].date!==t||m[sid].id!==g.id){m[sid]={date:t,id:g.id};raw.set('daily-lingua:daily',JSON.stringify(m))}},[g&&g.id,sid,t]);
+if(!g)return null;
+const another=()=>{const o=grammars.filter(x=>x.id!==g.id);if(!o.length)return;const n=o[Math.floor(Math.random()*o.length)],m=rd();m[sid]={date:t,id:n.id};raw.set('daily-lingua:daily',JSON.stringify(m));setTick(x=>x+1)};
+const ex=g.examples&&g.examples[0];
+return html`<div class="card kind-g"><div class="row sp"><span class="tag g">📖 今日複習</span><span class="muted">從 ${grammars.length} 筆文法中抽出</span></div>
+<div class="row sp" style="margin-top:6px"><b style="font-size:18px">${g.name}</b><button class="sm" aria-label=${g.isFav?'取消收藏':'收藏'} style="min-width:44px;font-size:20px;padding:0 6px" onClick=${()=>up(d=>({...d,grammar:d.grammar.map(x=>x.id===g.id?{...x,isFav:!x.isFav}:x)}))}>${g.isFav?'★':'☆'}</button></div>
+${g.coreFunction&&html`<div class="muted">${g.coreFunction}</div>`}
+${ex&&html`<div><div class="row"><span lang="ja">${ex.text}</span><${Spk} text=${ex.text}/></div>${ex.translation&&html`<div class="muted">${ex.translation}</div>`}</div>`}
+<${GDetail} g=${g}/><div class="row"><button class="sm" onClick=${another}>換一則</button><button class="sm" onClick=${()=>{setEdit(g.id);go('gform')}}>編輯筆記</button></div></div>`}
 const Ctx=React.createContext();
 function AddItem(){const {data,up,say,go,sid,sp,t,setEdit,edit,setData,gcard,grammars}=React.useContext(Ctx);const[tp,setTp]=useState(''),[k,setK]=useState('learn'),[dd,setDd]=useState(addDays(t,1));
 return html`<h2>手動新增待學項目</h2><div class="card"><label>主題</label><input type="text" value=${tp} onInput=${e=>setTp(e.target.value)}/>
@@ -540,6 +560,7 @@ let body;
 if(page==='home')body=html`${header}
 <div class="card"><h3>今日狀態</h3><div>今天已記錄文法：${todayG.length} 句</div><div>今天已記錄生活句子：${todayS.length} 句</div></div>
 <div class="row"><button class="pri" onClick=${()=>{setSedit(null);go('sform')}}>記一句話</button><button class="pri g" onClick=${()=>{setEdit(null);go('gform')}}>記文法</button><button class="pri g" onClick=${()=>{setWedit(null);go('wform')}}>記單字</button></div>
+<${DailyReview}/>
 <div class="two"><div><h2>今天要學</h2>${R.dueToday(data.items,sid,t).map(itemRow)}${!R.dueToday(data.items,sid,t).length&&html`<div class="empty">今天沒有待辦，輕鬆一下 ☕</div>`}</div>
 <div><h2>明天預定</h2>${R.tomorrow(data.items,sid,t).map(itemRow)}${!R.tomorrow(data.items,sid,t).length&&html`<div class="empty">明天還沒有安排</div>`}</div></div>
 <${AddItem}/><${Done}/>`;
