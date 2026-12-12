@@ -92,10 +92,10 @@ S(en,4,'我打算週末休息。','I will rest weekend','I am going to rest this
 S(en,2,'你介意我坐這裡嗎？','Do you mind I sit here?','Would you mind if I sat here?',[G[7].id])];
 const it=(sp,kind,topic,due,gid)=>D({spaceId:sp.id,kind,topic,grammarId:gid||null,grammarNameSnapshot:'',status:'pending',dueDate:due,completedAt:null,sourceSentenceId:null,sourceDifficultyId:null});
 const I=[it(jp,'review','〜たら',d(1),G[2].id),it(jp,'learn','〜ばいい',addDays(first,1)),it(jp,'learn','受身形',addDays(first,2)),it(en,'learn','conditionals',d(1))];
-const wd=(sp,n,term,reading,meaning,category,example)=>D({spaceId:sp.id,term,reading,meaning,category,example:example||'',note:''});
-const W=[wd(jp,9,'食べる','たべる','吃','動詞','朝ごはんを食べる。'),wd(jp,9,'飲む','のむ','喝','動詞',''),wd(jp,8,'水','みず','水','食物與飲料',''),wd(jp,8,'美味しい','おいしい','好吃的','形容詞','このラーメンは美味しい。'),
-wd(jp,6,'駅','えき','車站','場所',''),wd(jp,5,'友達','ともだち','朋友','人物',''),wd(jp,3,'勉強する','べんきょうする','讀書、學習','動詞','毎日日本語を勉強する。'),wd(jp,1,'忙しい','いそがしい','忙碌的','形容詞',''),
-wd(en,7,'schedule','','行程、時程','工作','Let me check my schedule.'),wd(en,5,'deadline','','截止日期','工作','The deadline is Friday.'),wd(en,4,'reliable','','可靠的','形容詞',''),wd(en,2,'appreciate','','感激、欣賞','動詞','I really appreciate your help.')];
+const wd=(sp,n,term,reading,meaning,category,example,em)=>D({spaceId:sp.id,term,reading,meaning,category,example:example||'',exampleMeaning:em||'',note:''});
+const W=[wd(jp,9,'食べる','たべる','吃','動詞','朝ごはんを食べる。','吃早餐。'),wd(jp,9,'飲む','のむ','喝','動詞',''),wd(jp,8,'水','みず','水','食物與飲料',''),wd(jp,8,'美味しい','おいしい','好吃的','形容詞','このラーメンは美味しい。','這碗拉麵很好吃。'),
+wd(jp,6,'駅','えき','車站','場所',''),wd(jp,5,'友達','ともだち','朋友','人物',''),wd(jp,3,'勉強する','べんきょうする','讀書、學習','動詞','毎日日本語を勉強する。','每天學習日文。'),wd(jp,1,'忙しい','いそがしい','忙碌的','形容詞',''),
+wd(en,7,'schedule','','行程、時程','工作','Let me check my schedule.','讓我確認一下我的行程。'),wd(en,5,'deadline','','截止日期','工作','The deadline is Friday.','截止日期是星期五。'),wd(en,4,'reliable','','可靠的','形容詞',''),wd(en,2,'appreciate','','感激、欣賞','動詞','I really appreciate your help.','我真的很感謝你的幫忙。')];
 return {schemaVersion:1,settings:{currentSpaceId:jp.id},spaces:[jp,en],grammar:G,sentences:L,items:I,words:W};}
 /* ===== 規則（純函式，全部集中在這裡）===== */
 const R={
@@ -344,6 +344,8 @@ ${((sp&&sp.noteFields)||[]).filter(x=>!x.hidden).map(x=>html`<div key=${x.id}><l
 ${old&&html`<h2>連結到此文法的生活句子</h2>${linked.map(x=>html`<div class="card" key=${x.id}>${x.originalSentence}</div>`)}${!linked.length&&html`<div class="muted">尚無</div>`}`}
 <div style="height:70px"></div><div class="bar"><button onClick=${()=>{setPrefill(null);go('grammar')}}>取消</button><button class="pri" onClick=${save}>儲存</button></div>`}
 /* ===== 單字卡 ===== */
+function ExSpk({text}){const {sp,say}=React.useContext(Ctx);const t=(text||'').trim();if(!t)return null;const lang=sp?(sp.voiceLang||detectLang(sp.targetLanguage)):'';
+return html`<button aria-label="朗讀例句" title="朗讀例句" style="min-width:44px;min-height:44px;background:none;border:none;font-size:16px;padding:0" onPointerDown=${e=>e.stopPropagation()} onPointerUp=${e=>e.stopPropagation()} onClick=${e=>{e.stopPropagation();speakText(t,lang,false,say)}}>🔊</button>`}
 function Words(){const {data,up,go,sid,setWedit}=React.useContext(Ctx);
 const [tab,setTab]=useState('list'),[q,setQ]=useState(''),[cat,setCat]=useState('__all'),[mng,setMng]=useState(false);
 const ws=data.words.filter(w=>w.spaceId===sid).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)),cats=wcats(ws);
@@ -358,20 +360,20 @@ ${tab==='cards'?html`<${Flash} ws=${ws}/>`:html`<div>
 <div class="row" style="margin:8px 0"><button class="sm" style=${on(cat==='__all')} onClick=${()=>setCat('__all')}>全部 (${ws.length})</button>${cats.map(([n,c])=>html`<button class="sm" key=${n||'__none'} style=${on(cat===n)} onClick=${()=>setCat(n)}>${n||'未分類'} (${c})</button>`)}</div>
 ${list.map(w=>html`<div class="card" key=${w.id}><div class="row sp"><span class="row"><b lang="ja" style="font-size:20px">${w.term}</b><${Spk} text=${w.term}/></span><span class="row">${w.category&&html`<span class="tag">${w.category}</span>`}${w.isDemo&&html`<span class="tag">示範</span>`}</span></div>
 ${w.reading&&html`<div class="muted" lang="ja">${w.reading}</div>`}<div>${w.meaning||html`<span class="muted">（尚未填寫意思）</span>`}</div>
-${w.example&&html`<div class="muted" lang="ja">例：${w.example}</div>`}${w.note&&html`<div class="muted">${w.note}</div>`}
+${w.example&&html`<div class="row muted" style="gap:0;flex-wrap:nowrap"><span lang="ja">例：${w.example}</span><${ExSpk} text=${w.example}/></div>`}${w.exampleMeaning&&html`<div class="muted">${w.exampleMeaning}</div>`}${w.note&&html`<div class="muted">${w.note}</div>`}
 <div class="row"><button class="sm" onClick=${()=>{setWedit(w.id);go('wform')}}>編輯</button><button class="sm danger" onClick=${async()=>{if(await ask('刪除單字「'+w.term+'」？此動作無法復原。'))up(d=>({...d,words:d.words.filter(x=>x.id!==w.id)}))}}>刪除</button></div></div>`)}
 ${!list.length&&html`<div class="empty">${ws.length?'沒有符合的單字':'還沒有單字，按「＋ 記單字」開始。'}</div>`}</div>`}
 ${mng&&html`<div class="sheet" onClick=${()=>setMng(false)}><div style="max-height:85vh;overflow:auto" onClick=${e=>e.stopPropagation()}><h3>管理分類</h3><p class="muted" style="margin-top:0">分類由你的單字自然形成。改名會套用到該分類的所有單字。</p>
 ${cats.map(([n,c])=>html`<div class="row sp" key=${n||'__none'} style="margin:4px 0"><span>${n||'未分類'} <span class="muted">(${c})</span></span><button class="sm" onClick=${()=>rename(n)}>改名</button></div>`)}
 <div class="row" style="margin-top:12px"><button class="pri" onClick=${()=>setMng(false)}>完成</button></div></div></div>`}`}
 function WForm(){const {data,up,say,go,sid,wedit}=React.useContext(Ctx);const old=data.words.find(w=>w.id===wedit);
-const blank=()=>({term:'',reading:'',meaning:'',category:lastWordCat,example:'',note:''});
-const [f,setF]=useState(old?{...old}:blank()),[more,setMore]=useState(!!(old&&(old.example||old.note)));
+const blank=()=>({term:'',reading:'',meaning:'',category:lastWordCat,example:'',exampleMeaning:'',note:''});
+const [f,setF]=useState(old?{...old}:blank()),[more,setMore]=useState(!!(old&&(old.example||old.exampleMeaning||old.note)));
 const ws=data.words.filter(w=>w.spaceId===sid),cats=wcats(ws).filter(([n])=>n);const s=k=>e=>setF({...f,[k]:e.target.value});
 const save=async keep=>{const term=f.term.trim();if(!term)return say('請輸入單字');
 const dup=ws.find(w=>(!old||w.id!==old.id)&&w.term.trim().toLowerCase()===term.toLowerCase());
 if(dup&&!await ask('已經有「'+dup.term+'」（'+(dup.meaning||'沒有填意思')+'），仍要儲存嗎？',{yes:'仍要儲存'}))return;
-const rec={...f,term,reading:(f.reading||'').trim(),meaning:(f.meaning||'').trim(),category:(f.category||'').trim(),example:(f.example||'').trim(),note:(f.note||'').trim()};lastWordCat=rec.category;
+const rec={...f,term,reading:(f.reading||'').trim(),meaning:(f.meaning||'').trim(),category:(f.category||'').trim(),example:(f.example||'').trim(),exampleMeaning:(f.exampleMeaning||'').trim(),note:(f.note||'').trim()};lastWordCat=rec.category;
 if(old)up(d=>({...d,words:d.words.map(w=>w.id===old.id?{...w,...rec,updatedAt:now()}:w)}));else up(d=>({...d,words:[...d.words,base({spaceId:sid,...rec})]}));
 if(keep&&!old){say('已新增「'+term+'」，可以繼續記下一個');setF(blank());window.scrollTo(0,0)}else{say(old?'已儲存':'已新增');go('words')}};
 return html`<h2>${old?'編輯單字':'記單字'}</h2>
@@ -382,7 +384,7 @@ return html`<h2>${old?'編輯單字':'記單字'}</h2>
 ${cats.length>0&&html`<div class="row" style="margin-bottom:6px">${cats.map(([n])=>html`<button class="sm" key=${n} style=${f.category===n?'background:var(--ink);color:var(--bg)':''} onClick=${()=>setF({...f,category:f.category===n?'':n})}>${n}</button>`)}</div>`}
 <input type="text" placeholder="例如：食物、動詞、旅行" value=${f.category} onInput=${s('category')}/>
 <div style="margin-top:12px"><button onClick=${()=>setMore(!more)}>${more?'收合':'展開'}例句與筆記</button></div>
-${more&&html`<div><label>例句</label><input type="text" lang="ja" value=${f.example} onInput=${s('example')}/><label>筆記</label><textarea value=${f.note} onInput=${s('note')}></textarea></div>`}
+${more&&html`<div><label>例句</label><div class="row" style="flex-wrap:nowrap;gap:0"><input type="text" lang="ja" style="flex:1;min-width:0;width:auto" value=${f.example} onInput=${s('example')}/><${ExSpk} text=${f.example}/></div><label>例句母語意思</label><input type="text" value=${f.exampleMeaning||''} onInput=${s('exampleMeaning')}/><label>筆記</label><textarea value=${f.note} onInput=${s('note')}></textarea></div>`}
 <div style="height:70px"></div><div class="bar"><button onClick=${()=>go('words')}>取消</button>${!old&&html`<button onClick=${()=>save(true)}>儲存並續記</button>`}<button class="pri" onClick=${()=>save(false)}>儲存</button></div>`}
 function Flash({ws}){const [phase,setPhase]=useState('setup'),[cat,setCat]=useState('__all'),[dir,setDir]=useState('fwd'),[deck,setDeck]=useState([]),[flip,setFlip]=useState(false),[st,setSt]=useState({again:0,total:0}),[dx,setDx]=useState(0),[dragging,setDragging]=useState(false),[leave,setLeave]=useState(null),[turn,setTurn]=useState(0);
 const drag=React.useRef(null),cats=wcats(ws),pool=ws.filter(w=>cat==='__all'||(w.category||'')===cat);
@@ -407,7 +409,7 @@ const cardStyle=leave?'transform:translateX('+(leave==='known'?420:-420)+'px) ro
 const hint=dx>30?'記得了 ✓':dx<-30?'再看看 ↺':'← 再看看　　記得了 →';
 const none=html`<span class="muted">（尚未填寫意思）</span>`;
 const face=!flip?(dir==='fwd'?html`<div class="big" lang="ja">${cur.term}</div>${cur.reading&&html`<div class="muted" lang="ja">${cur.reading}</div>`}`:html`<div class="big">${cur.meaning||none}</div>`)
-:html`<div class="big" lang="ja">${cur.term}</div>${cur.reading&&html`<div class="muted" lang="ja">${cur.reading}</div>`}<div style="margin-top:10px;font-size:20px">${cur.meaning||none}</div>${cur.example&&html`<div class="muted" lang="ja" style="margin-top:8px">例：${cur.example}</div>`}${cur.note&&html`<div class="muted">${cur.note}</div>`}${cur.category&&html`<div style="margin-top:8px"><span class="tag">${cur.category}</span></div>`}`;
+:html`<div class="big" lang="ja">${cur.term}</div>${cur.reading&&html`<div class="muted" lang="ja">${cur.reading}</div>`}<div style="margin-top:10px;font-size:20px">${cur.meaning||none}</div>${cur.example&&html`<div class="row muted" style="justify-content:center;gap:0;margin-top:8px;flex-wrap:nowrap"><span lang="ja">例：${cur.example}</span><${ExSpk} text=${cur.example}/></div>`}${cur.exampleMeaning&&html`<div class="muted">${cur.exampleMeaning}</div>`}${cur.note&&html`<div class="muted">${cur.note}</div>`}${cur.category&&html`<div style="margin-top:8px"><span class="tag">${cur.category}</span></div>`}`;
 return html`<div><div class="muted" style="text-align:center;margin:4px 0">${hint}</div>
 <div class="fc in" key=${'c'+turn} role="button" aria-label="單字卡，點一下翻面" style=${cardStyle} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pc}>${face}<div class="muted" style="margin-top:12px;font-size:13px">${flip?'點一下翻回正面':'點一下翻面'}</div></div>
 <div class="row" style="justify-content:center;margin-top:12px"><button onClick=${()=>fire('again')}>再看看</button><button onClick=${()=>setFlip(!flip)}>翻面</button><button class="pri" onClick=${()=>fire('known')}>記得了</button></div>
